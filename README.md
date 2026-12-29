@@ -1,6 +1,9 @@
 # LinuxClean
 
 [![Shell CI](https://github.com/LceAn/LinuxClean/actions/workflows/ci.yml/badge.svg)](https://github.com/LceAn/LinuxClean/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+English · [简体中文](README.zh-CN.md)
 
 LinuxClean is a conservative, scriptable maintenance tool for Debian/Ubuntu-like Linux systems. It reports the machine state, previews eligible files, asks before destructive actions, and supports unattended jobs through explicit command-line options.
 
@@ -53,11 +56,11 @@ sudo ./LinuxClean.sh --mode full --journal-size 1G
 | `--dry-run` | Print candidates/commands without changing anything |
 | `--keep-days N` | Remove only files older than N days; default `7` |
 | `--max-items N` | Show at most N file candidates in dry-run; default `20`, `0` hides item details |
-| `--journal-size SIZE` | Journal target such as `100M` or `1G` |
+| `--journal-size SIZE` | Journal target such as `100M` or `1G`; default `100M` |
 | `--user USER` | Limit cache cleanup to one local user |
-| `--language en|zh` | Override locale detection |
+| `--language en\|zh` | Override locale detection |
 | `--no-color` | Disable ANSI colors |
-| `--log-file FILE` | Tee plain-text output to a timestamped log file |
+| `--log-file FILE` | Append plain-text output to FILE with a timestamped header |
 | `-h, --help` / `-V, --version` | Show help/version |
 
 If stdin is not a terminal, `--mode` is required. This prevents a scheduled job from hanging at an interactive prompt.
@@ -84,39 +87,30 @@ bash tests/test-unit.sh
 bash -n LinuxClean.sh
 ```
 
-GitHub Actions runs Bash syntax, ShellCheck, unit, CLI/i18n, and full dry-run checks. The v3.0 baseline was also checked on a Debian 11 host (`5.10.0-32-amd64`) without changing it; see `test-report.md` for the exact v3.1 validation boundary.
+GitHub Actions runs Bash syntax, ShellCheck, unit, CLI/i18n, and full dry-run checks. The v3.0 baseline was also checked on a Debian 11 host (`5.10.0-32-amd64`) without changing it; see [test-report.md](test-report.md) for the exact v3.1 validation boundary.
 
-## License
+## Project structure
 
-This repository currently has no root `LICENSE` file. Treat the script as an unlicensed personal tool until a license is added; the changelog records project history.
-
----
-
-## 仓库结构
-
-- `.gitattributes`
-- `.github/workflows/ci.yml`
-- `CHANGELOG.md`
-- `LinuxClean.sh`
-- `README.md`
-- `README_zh.md`
-- `test-i18n.sh`
-- `test-report.md`
-- `tests/test-unit.sh`
-
-<!-- repo-readme-standard:v1 -->
-## 仓库维护信息
-
-- 项目类型：产品/工具
-- 当前状态：近期维护
-- 可见性：public
-- 维护节奏：每月只选 1-2 个小更新
-- 相关仓库：无已确认的重复仓库关系；如需合并请先核对功能边界。
-- 维护边界：普通文档和代码更新可直接提交；归档、删除、历史重写或强制推送需单独确认。
-
----
+```
+LinuxClean/
+├── LinuxClean.sh            # Main cleanup script
+├── test-i18n.sh             # CLI and i18n smoke tests
+├── tests/test-unit.sh       # Unit tests for pure helpers
+├── .github/workflows/ci.yml # Syntax, ShellCheck, unit and dry-run checks
+├── CHANGELOG.md
+├── ROADMAP.md
+├── test-report.md
+├── LICENSE
+├── README.md                # English documentation
+└── README.zh-CN.md          # Simplified Chinese documentation
+```
 
 ## Documentation
 
-- [CHANGELOG.md](CHANGELOG.md) — changelog
+- [CHANGELOG.md](CHANGELOG.md) — changelog (Chinese)
 - [ROADMAP.md](ROADMAP.md) — future plans
+- [test-report.md](test-report.md) — validation notes
+
+## License
+
+MIT — see [LICENSE](LICENSE).

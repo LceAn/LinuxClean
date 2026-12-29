@@ -1,6 +1,9 @@
 # LinuxClean
 
 [![Shell CI](https://github.com/LceAn/LinuxClean/actions/workflows/ci.yml/badge.svg)](https://github.com/LceAn/LinuxClean/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[English](README.md) · 简体中文
 
 LinuxClean 是一个面向 Debian/Ubuntu 类 Linux 的保守型系统维护工具。它会先展示系统状态，默认在执行删除前确认，并通过命令行参数支持可审计的自动化任务。
 
@@ -14,7 +17,7 @@ LinuxClean 是一个面向 Debian/Ubuntu 类 Linux 的保守型系统维护工�
 - 使用 systemd journal 的 vacuum 功能并校验保留大小。
 - 按 release 识别旧内核，同时保护当前运行内核和最新备用内核，并成组处理对应的 image、modules 与 headers 包。
 - 默认处理 root 和普通本地用户，也可通过 `--user` 指定一个用户。
-- 中英文输出、自动语言检测、日志文件、进程锁和无色输出支持。
+- 中英文输出、自动语言检测、日志文件、进程锁、无色输出和明确的退出码。
 - 自定义模式可分别选择 journal 与内核清理，并通过 `flock` 避免异常退出留下僵尸锁。
 
 ## 环境要求
@@ -53,12 +56,12 @@ sudo ./LinuxClean.sh --mode full --journal-size 1G
 | `--dry-run` | 打印候选项和命令，不执行修改 |
 | `--keep-days N` | 只删除超过 N 天的文件，默认 `7` |
 | `--max-items N` | dry-run 最多展示 N 个文件候选，默认 `20`；`0` 表示不逐项展示 |
-| `--journal-size SIZE` | 日志目标，例如 `100M`、`1G` |
+| `--journal-size SIZE` | 日志目标，例如 `100M`、`1G`；默认 `100M` |
 | `--user USER` | 只清理指定用户的缓存 |
 | `--language en\|zh` | 覆盖系统语言检测 |
 | `--no-color` | 禁用 ANSI 颜色 |
-| `--log-file FILE` | 将纯文本输出同时写入带时间戳的日志文件 |
-| `-h, --help` / `-V, --version` | 显示帮助/版本 |
+| `--log-file FILE` | 把纯文本输出追加写入 FILE，并带上时间戳标题 |
+| `-h, --help` / `-V, --version` | 显示帮助 / 版本 |
 
 当标准输入不是终端时必须指定 `--mode`，这样定时任务不会卡在交互提示上。
 
@@ -82,15 +85,30 @@ bash tests/test-unit.sh
 bash -n LinuxClean.sh
 ```
 
-GitHub Actions 会运行 Bash 语法、ShellCheck、单元、CLI/i18n 和完整 dry-run 检查。v3.0 基线也曾在 Debian 11（`5.10.0-32-amd64`）上完成无修改验证；v3.1 的准确验证边界见 `test-report.md`。
+GitHub Actions 会运行 Bash 语法、ShellCheck、单元、CLI/i18n 和完整 dry-run 检查。v3.0 基线也曾在 Debian 11（`5.10.0-32-amd64`）上完成无修改验证；v3.1 的准确验证边界见 [test-report.md](test-report.md)。
 
-## 许可证
+## 项目结构
 
-项目历史请参阅仓库中的许可证和更新日志。
-
----
+```
+LinuxClean/
+├── LinuxClean.sh            # 主清理脚本
+├── test-i18n.sh             # CLI 与多语言 smoke test
+├── tests/test-unit.sh       # 纯函数单元测试
+├── .github/workflows/ci.yml # 语法、ShellCheck、单元与 dry-run 检查
+├── CHANGELOG.md
+├── ROADMAP.md
+├── test-report.md
+├── LICENSE
+├── README.md                # 英文文档
+└── README.zh-CN.md          # 简体中文文档
+```
 
 ## 文档
 
 - [CHANGELOG.md](CHANGELOG.md) — 更新日志
 - [ROADMAP.md](ROADMAP.md) — 未来更新计划
+- [test-report.md](test-report.md) — 验证记录
+
+## 许可证
+
+MIT — 详见 [LICENSE](LICENSE)。
