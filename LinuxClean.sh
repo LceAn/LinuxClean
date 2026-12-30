@@ -355,7 +355,10 @@ parse_args() {
     [[ "$CURRENT_LANG" == en || "$CURRENT_LANG" == zh ]] || die "$(msg error_bad_language "$CURRENT_LANG")"
     [[ "$KEEP_DAYS" =~ ^[0-9]+$ ]] || die "$(msg error_bad_days)"
     [[ "$MAX_PREVIEW_ITEMS" =~ ^[0-9]+$ ]] || die "$(msg error_bad_items)"
-    [[ "$JOURNAL_LIMIT" =~ ^[0-9]+([KMGTP]B?|B)$ ]] || die "$(msg error_bad_size)"
+    # Bash interprets numeric strings with leading zeroes as octal.
+    while [[ "$KEEP_DAYS" == 0?* ]]; do KEEP_DAYS="${KEEP_DAYS#0}"; done
+    while [[ "$MAX_PREVIEW_ITEMS" == 0?* ]]; do MAX_PREVIEW_ITEMS="${MAX_PREVIEW_ITEMS#0}"; done
+    validate_journal_size "$JOURNAL_LIMIT" || die "$(msg error_bad_size)"
     case "$MODE" in ''|quick|standard|full|custom) ;; *) die "$(msg error_bad_mode "$MODE")" ;; esac
 }
 
@@ -572,7 +575,7 @@ clean_user_cache() {
     removed=$((total_before > after ? total_before-after : 0)); TOTAL_RELEASED=$((TOTAL_RELEASED + removed)); ok "$(msg cache_done "$(human_bytes "$removed")")"
 }
 
-validate_journal_size() { [[ "$1" =~ ^[0-9]+([KMGTP]B?|B)$ ]]; }
+validate_journal_size() { [[ "$1" =~ ^0*[1-9][0-9]*([KMGTP]B?|B)$ ]]; }
 clean_journal() {
     local current_raw new_raw current_bytes limit_bytes new_bytes estimate removed
     section "$(msg journal_step)"

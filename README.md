@@ -7,6 +7,8 @@ English · [简体中文](README.zh-CN.md)
 
 LinuxClean is a conservative, scriptable maintenance tool for Debian/Ubuntu-like Linux systems. It reports the machine state, previews eligible files, asks before destructive actions, and supports unattended jobs through explicit command-line options.
 
+Leading zeroes in `--max-items` and `--keep-days` are decimal. For example, `008` means eight. A journal size must be positive and include a unit.
+
 ## Highlights
 
 - Quick, standard, full, and custom cleanup modes.

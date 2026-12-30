@@ -42,6 +42,15 @@ JOURNAL_LIMIT=100M
 parse_args --mode FULL --journal-size 1g
 assert_eq 'full' "$MODE" 'mode normalization'
 assert_eq '1G' "$JOURNAL_LIMIT" 'journal size normalization'
+(
+    parse_args --max-items 008 --keep-days 009
+    [[ "$MAX_PREVIEW_ITEMS" == 8 && "$KEEP_DAYS" == 9 ]] || fail "leading zeroes must be decimal"
+    parse_args --max-items 000 --keep-days 00
+    [[ "$MAX_PREVIEW_ITEMS" == 0 && "$KEEP_DAYS" == 0 ]] || fail "zero must stay zero"
+)
+assert_false 'zero journal target is invalid' validate_journal_size 0M
+assert_false 'all-zero journal target is invalid' validate_journal_size 000K
+
 
 unset LC_ALL LANGUAGE
 LANG=zh_CN.UTF-8
