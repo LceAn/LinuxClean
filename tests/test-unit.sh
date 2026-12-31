@@ -154,6 +154,8 @@ DRY_RUN=1
 assert_true 'dry-run confirmations should be automatic' confirm
 
 # No privileged operations or system directories in JSON regression tests.
+# Replacements are called indirectly via main and run_step in the sourced script.
+# shellcheck disable=SC2329
 (
     require_root() { :; }
     setup_logging() { fail "JSON must not open a log"; }
@@ -193,6 +195,8 @@ done
     special="$tmp_dir/files/"$'white space\tquote"\nend'
     printf '12345' > "$special"
     touch -d '12 days ago' "$special"
+    # This sentinel must stay unused unless a per-file subprocess regresses.
+    # shellcheck disable=SC2329
     stat() { fail 'stat must not run per file'; }
     scan_old_files "$tmp_dir/files" 0
     assert_eq 5 "$SCAN_BYTES" "special filename"
