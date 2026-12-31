@@ -153,4 +153,53 @@ assert_eq '1' "$CUSTOM_KERNEL" 'custom kernel selection'
 DRY_RUN=1
 assert_true 'dry-run confirmations should be automatic' confirm
 
+# No privileged operations or system directories in JSON regression tests.
+(
+    require_root() { :; }
+    setup_logging() { fail "JSON must not open a log"; }
+    setup_lock() { fail "JSON must not create a lock"; }
+    clean_tmp() {
+        [[ "$DRY_RUN" == 1 ]] || fail "missing dry-run"
+        printf 'temporary files\n'
+        add_estimate 912
+    }
+    clean_apt_cache() { add_estimate 110; }
+    clean_user_cache() { add_estimate 48; }
+    clean_journal() { add_estimate 0; }
+    clean_old_kernels() { add_estimate 10; add_estimate 0; }
+    DRY_RUN=0
+    main --mode full --json --yes --keep-days 009 --language zh
+) > "$tmp_dir/report.json"
+python3 - "$tmp_dir/report.json" <<'PY'
+import json, sys
+with open(sys.argv[1]) as report:
+    data = json.load(report)
+assert data["mode"] == "full" and data["dry_run"] is True and data["keep_days"] == 9
+assert data["estimated_bytes"] == 1080 and data["actions"] == 6
+assert [row["category"] for row in data["steps"]] == ["tmp","apt_cache","user_cache","journal","kernels"]
+assert sum(row["estimated_bytes"] for row in data["steps"]) == data["estimated_bytes"]
+assert data["steps"][-1]["actions"] == 2 and data["incomplete_scans"] == 0
+PY
+TESTS=$((TESTS+1))
+
+for arg in "--mode custom --json" "--json --mode quick --log-file foo" "--mode bogus --json" "--json"; do
+    IFS=' ' read -r -a flags <<< "$arg"
+    status=0
+    (MODE=""; parse_args "${flags[@]}") >/dev/null 2>&1 || status=$?
+    assert_eq 1 "$status" "reject $arg"
+done
+(
+    mkdir "$tmp_dir/files"
+    special="$tmp_dir/files/"$'white space\tquote"\nend'
+    printf '12345' > "$special"
+    touch -d '12 days ago' "$special"
+    stat() { fail 'stat must not run per file'; }
+    scan_old_files "$tmp_dir/files" 0
+    assert_eq 5 "$SCAN_BYTES" "special filename"
+    assert_eq 1 "$SCAN_COUNT" "special filename counted once"
+    scan_old_files "$tmp_dir/missing" 0
+    assert_eq 1 "$INCOMPLETE_SCANS" "missing directory reported"
+)
+TESTS=$((TESTS+3))
+
 printf 'PASS: %d unit checks\n' "$TESTS"

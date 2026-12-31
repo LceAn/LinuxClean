@@ -9,6 +9,14 @@ LinuxClean is a conservative, scriptable maintenance tool for Debian/Ubuntu-like
 
 Leading zeroes in `--max-items` and `--keep-days` are decimal. For example, `008` means eight. A journal size must be positive and include a unit.
 
+## Read-only JSON preview
+
+```bash
+sudo bash LinuxClean.sh --mode standard --keep-days 14 --json
+```
+
+`--json` always implies dry-run, including with `--yes`. Choose `quick`, `standard` or `full`. Stdout contains one schema-1 object with byte estimates, action counts and a `steps` array. Check `incomplete_scans` for interrupted file walks. No file names are emitted. Estimates are logical sizes and may differ from space actually released. Interactive modes and `--log-file` are rejected. Parsing the report in the test suite requires Python 3. The tool itself needs no JSON library.
+
 ## Highlights
 
 - Quick, standard, full, and custom cleanup modes.

@@ -21,6 +21,9 @@ JOURNAL_LIMIT="100M"
 MODE=""
 TARGET_USER=""
 DRY_RUN=0
+JSON_OUTPUT=0
+JSON_STEPS=""
+INCOMPLETE_SCANS=0
 ASSUME_YES=0
 COLOR=1
 LOG_FILE=""
@@ -306,6 +309,7 @@ usage() {
   -m, --mode MODE          quick, standard, full, or custom
   -y, --yes                do not ask for confirmations
       --dry-run            show what would be cleaned without changing files
+      --json               print a read-only JSON preview (quick, standard or full)
       --keep-days N        only remove files older than N days (default: 7)
       --max-items N        show at most N file candidates in previews (default: 20)
       --journal-size SIZE  journal target such as 100M or 1G (default: 100M)
@@ -335,6 +339,7 @@ parse_args() {
             -m|--mode) (($# >= 2)) || die "$(msg error_unknown_option "$1")"; MODE="${2,,}"; shift 2 ;;
             -y|--yes) ASSUME_YES=1; shift ;;
             --dry-run) DRY_RUN=1; shift ;;
+            --json) JSON_OUTPUT=1; DRY_RUN=1; COLOR=0; shift ;;
             --keep-days) (($# >= 2)) || die "$(msg error_bad_days)"; KEEP_DAYS="$2"; shift 2 ;;
             --max-items) (($# >= 2)) || die "$(msg error_bad_items)"; MAX_PREVIEW_ITEMS="$2"; shift 2 ;;
             --journal-size) (($# >= 2)) || die "$(msg error_bad_size)"; JOURNAL_LIMIT="${2^^}"; shift 2 ;;
@@ -360,6 +365,12 @@ parse_args() {
     while [[ "$MAX_PREVIEW_ITEMS" == 0?* ]]; do MAX_PREVIEW_ITEMS="${MAX_PREVIEW_ITEMS#0}"; done
     validate_journal_size "$JOURNAL_LIMIT" || die "$(msg error_bad_size)"
     case "$MODE" in ''|quick|standard|full|custom) ;; *) die "$(msg error_bad_mode "$MODE")" ;; esac
+    if ((JSON_OUTPUT)); then
+        [[ "$MODE" =~ ^(quick|standard|full)$ ]] || die "--json requires --mode quick, standard or full"
+        [[ -z "$LOG_FILE" ]] || die "--json cannot be combined with --log-file"
+        MAX_PREVIEW_ITEMS=0
+        [[ ${#KEEP_DAYS} -le 9 ]] || die "$(msg error_bad_days)"
+    fi
 }
 
 confirm() {
@@ -393,9 +404,14 @@ scan_old_files() {
     local path="$1" show_files="${2:-0}" file size quoted entry shown index min_index min_size entry_size
     local -a entries=() top=()
     SCAN_COUNT=0; SCAN_BYTES=0
-    while IFS= read -r -d '' file; do
-        size=$(stat -c '%s' -- "$file" 2>/dev/null || printf '0')
-        [[ "$size" =~ ^[0-9]+$ ]] || size=0
+    # One GNU find walk, with a NUL after each field so even newline and
+    # tab characters in a path cannot split a size/name pair.
+    while IFS= read -r -d '' size && IFS= read -r -d '' file; do
+        if [[ ! "$size" =~ ^[0-9]+$ ]]; then
+            INCOMPLETE_SCANS=$((INCOMPLETE_SCANS + 1))
+            warn "Incomplete file scan" >&2
+            continue
+        fi
         SCAN_COUNT=$((SCAN_COUNT + 1)); SCAN_BYTES=$((SCAN_BYTES + size))
         if ((show_files && MAX_PREVIEW_ITEMS > 0)); then
             printf -v quoted '%q' "$file"
@@ -411,7 +427,8 @@ scan_old_files() {
                 if ((size > min_size)); then entries[min_index]="$size"$'\t'"$quoted"; fi
             fi
         fi
-    done < <(find "$path" -xdev -mindepth 1 -type f -mtime +"$KEEP_DAYS" -print0 2>/dev/null)
+    done < <(find "$path" -xdev -mindepth 1 -type f -mtime +"$KEEP_DAYS" \
+        -printf '%s\0%p\0' 2>/dev/null || printf 'error\0\0')
     if ((show_files && MAX_PREVIEW_ITEMS > 0 && ${#entries[@]} > 0)); then
         mapfile -t top < <(printf '%s\n' "${entries[@]}" | sort -nr -k1,1 | sed -n "1,${MAX_PREVIEW_ITEMS}p")
         for entry in "${top[@]}"; do
@@ -724,11 +741,47 @@ show_summary() {
         ok "$(msg summary "$(human_bytes "$TOTAL_RELEASED")")"
     fi
 }
+run_step() {
+    local category="$1" action="$2" bytes="$ESTIMATED_RELEASED" count="$PLANNED_ACTIONS" item
+    "$action"
+    if ((JSON_OUTPUT)); then
+        # Categories are constants at the call site, never input paths.
+        printf -v item '{"category":"%s","estimated_bytes":%d,"actions":%d}' \
+            "$category" "$((ESTIMATED_RELEASED - bytes))" "$((PLANNED_ACTIONS - count))"
+        JSON_STEPS+="${JSON_STEPS:+,}$item"
+    fi
+}
+
+run_mode() {
+    case "$MODE" in
+        4|custom) [[ -t 0 ]] || die "$(msg error_custom_tty)"; run_custom; return ;;
+        1|quick|2|standard|3|full) ;;
+        *) die "$(msg error_bad_mode "$MODE")" ;;
+    esac
+    run_step tmp clean_tmp
+    run_step apt_cache clean_apt_cache
+    case "$MODE" in 1|quick) return 0 ;; esac
+    run_step user_cache clean_user_cache
+    run_step journal clean_journal
+    case "$MODE" in 3|full) run_step kernels clean_old_kernels ;; esac
+}
+
+json_report() {
+    # The parser has restricted MODE to three known names and normalized days.
+    printf '{"schema":1,"mode":"%s","dry_run":true,"keep_days":%d,"estimated_bytes":%d,"actions":%d,"incomplete_scans":%d,"steps":[%s]}\n' \
+        "$MODE" "$KEEP_DAYS" "$ESTIMATED_RELEASED" "$PLANNED_ACTIONS" "$INCOMPLETE_SCANS" "$JSON_STEPS"
+}
+
 main() {
     detect_language
     parse_args "$@"
     require_root
     validate_target_user
+    if ((JSON_OUTPUT)); then
+        run_mode >/dev/null
+        json_report
+        return 0
+    fi
     setup_logging
     setup_lock
     show_banner
@@ -740,14 +793,7 @@ main() {
     fi
     if [[ "$MODE" == 0 || "$MODE" == exit ]]; then return 0; fi
     show_run_profile
-    case "$MODE" in
-        1|quick) clean_tmp; clean_apt_cache ;;
-        2|standard) clean_tmp; clean_apt_cache; clean_user_cache; clean_journal ;;
-        3|full) clean_tmp; clean_apt_cache; clean_user_cache; clean_journal; clean_old_kernels ;;
-        4|custom) [[ -t 0 ]] || die "$(msg error_custom_tty)"; run_custom ;;
-        0|exit) return 0 ;;
-        *) die "$(msg error_bad_mode "$MODE")" ;;
-    esac
+    run_mode
     show_summary
 }
 

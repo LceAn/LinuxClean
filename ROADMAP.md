@@ -1,10 +1,10 @@
 # Roadmap
 
-> Last updated: 2026-08-30. LinuxClean is a conservative maintenance tool; changes favor safety over features.
+> Last updated: 2026-12-31. LinuxClean is a conservative maintenance tool; changes favor safety over features.
 
 ## Short term
 
-- `--json` output mode for machine-readable reports (pairs with the existing dry-run preview).
+- [x] Read-only `--json` preview with category totals and incomplete scan counts (2026-12-31).
 - Document and test exit codes comprehensively in `test-report.md`.
 
 ## Mid term

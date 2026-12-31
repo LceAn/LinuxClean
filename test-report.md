@@ -42,3 +42,9 @@ sudo bash LinuxClean.sh --mode full --yes --dry-run --no-color --max-items 5 --k
 ```
 
 所有命令均为语法、测试或 dry-run，不会执行实际清理。
+
+## JSON 与退出码回归（2026-12-31）
+
+- `bash tests/test-unit.sh` 执行 42 项检查。用替身核对分项加总、只读模式、控制字符文件名以及不完整扫描。
+- `bash test-i18n.sh` 在 root 环境对三种模式各解析一次真实 JSON 预览。自动化任务需同时检查退出码与 `incomplete_scans`，并将诊断信息保留在标准错误。
+- 正常预览、帮助或版本查询返回 0。模式缺失、未知模式、日志参数冲突、参数校验和权限错误返回 1。Bash 低于 4 时入口返回 2。外部工具失败还可能保留其自身的非零退出码。

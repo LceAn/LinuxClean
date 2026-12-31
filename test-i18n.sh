@@ -47,6 +47,14 @@ if LC_ALL=C LANG=C bash "$SCRIPT" --language invalid --mode quick --dry-run >/de
 fi
 
 if ((EUID == 0)); then
+    for mode in quick standard full; do
+        LC_ALL=C LANG=C bash "$SCRIPT" --mode "$mode" --json --yes |
+            python3 -c 'import sys, json
+d = json.load(sys.stdin)
+assert d["dry_run"] is True and d["mode"] == sys.argv[1]
+assert sum(step["estimated_bytes"] for step in d["steps"]) == d["estimated_bytes"]
+assert len(d["steps"]) == {"quick": 2, "standard": 4, "full": 5}[sys.argv[1]]' "$mode"
+    done
     preview=$(LC_ALL=C LANG=C bash "$SCRIPT" --mode quick --yes --dry-run --no-color --max-items 1)
     contains "$preview" 'Cleanup plan:'
     contains "$preview" 'Preview completed; no changes were made'

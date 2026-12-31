@@ -9,6 +9,14 @@ LinuxClean 是一个面向 Debian/Ubuntu 类 Linux 的保守型系统维护工�
 
 `--max-items` 和 `--keep-days` 按十进制处理，例如 `008` 表示 8。日志目标大小须为正数并带单位。
 
+## 只读 JSON 预览
+
+```bash
+sudo bash LinuxClean.sh --mode standard --keep-days 14 --json
+```
+
+`--json` 强制预览，同时指定 `--yes` 也不会执行清理。显式选择 `quick`、`standard` 或 `full`。标准输出只有一个版本 1 的 JSON 对象，包含预计字节数、操作数和分项 `steps`。`incomplete_scans` 表示未完整遍历的次数。报告不含路径。估算基于逻辑文件大小，实际释放空间可能不同。交互模式和 `--log-file` 与该选项互斥。测试使用 Python 3 解析报告，工具自身无需 JSON 依赖。
+
 ## 主要能力
 
 - 快速、标准、完全、自定义四种清理模式。
